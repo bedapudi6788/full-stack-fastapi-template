@@ -74,6 +74,41 @@ test.describe("Items management", () => {
     await expect(page.getByText("Title is required")).toBeVisible()
   })
 
+  test("Search filters items and shows the match count", async ({ page }) => {
+    const wantedTitle = randomItemTitle()
+    const otherTitle = randomItemTitle()
+
+    for (const title of [wantedTitle, otherTitle]) {
+      await page.getByRole("button", { name: "Add Item" }).click()
+      await page.getByLabel("Title").fill(title)
+      await page.getByRole("button", { name: "Save" }).click()
+      await expect(page.getByText("Item created successfully")).toBeVisible()
+      await expect(page.getByRole("dialog")).not.toBeVisible()
+    }
+
+    const search = page.getByRole("searchbox", { name: "Search items" })
+    await search.fill(wantedTitle.toUpperCase())
+
+    await expect(page.getByText("1 item matches")).toBeVisible()
+    await expect(page.getByRole("cell", { name: wantedTitle })).toBeVisible()
+    await expect(
+      page.getByRole("cell", { name: otherTitle }),
+    ).not.toBeVisible()
+
+    await search.fill(`${wantedTitle}%`)
+
+    await expect(page.getByText("No items match your search")).toBeVisible()
+    await expect(page.getByText("0 items match")).toBeVisible()
+    await expect(
+      page.getByText("You don't have any items yet"),
+    ).not.toBeVisible()
+
+    await search.fill("")
+
+    await expect(page.getByRole("cell", { name: wantedTitle })).toBeVisible()
+    await expect(page.getByRole("cell", { name: otherTitle })).toBeVisible()
+  })
+
   test.describe("Edit and Delete", () => {
     let itemTitle: string
 
