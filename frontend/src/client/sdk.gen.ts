@@ -289,6 +289,9 @@ export class ItemsService {
      * Read Items
      *
      * Retrieve items.
+     *
+     * If `q` is given, only items whose title or description contains it
+     * (case-insensitive, `%` and `_` matched literally) are returned and counted.
      */
     public static readItems<ThrowOnError extends boolean = true>(options?: Options<itemsReadItemsData, ThrowOnError>) {
         return (options?.client ?? client).get<itemsReadItemsResponses, itemsReadItemsErrors, ThrowOnError>({
