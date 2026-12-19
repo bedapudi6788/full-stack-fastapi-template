@@ -93,17 +93,17 @@ def _create_item(
 def test_read_items_search_title_and_description_case_insensitive(
     client: TestClient, superuser_token_headers: dict[str, str], db: Session
 ) -> None:
-    token = random_lower_string()
+    term = random_lower_string()
     owner = create_random_user(db)
-    in_title = _create_item(db, owner.id, f"Title {token.upper()} here")
-    in_description = _create_item(db, owner.id, "Plain", f"desc {token} desc")
+    in_title = _create_item(db, owner.id, f"Title {term.upper()} here")
+    in_description = _create_item(db, owner.id, "Plain", f"desc {term} desc")
     _create_item(db, owner.id, "Unrelated", "nothing to see")
     _create_item(db, owner.id, "No description")
 
     response = client.get(
         f"{settings.API_V1_STR}/items/",
         headers=superuser_token_headers,
-        params={"q": token.capitalize()},
+        params={"q": term.capitalize()},
     )
     assert response.status_code == 200
     content = response.json()
@@ -117,15 +117,15 @@ def test_read_items_search_title_and_description_case_insensitive(
 def test_read_items_search_treats_wildcards_literally(
     client: TestClient, superuser_token_headers: dict[str, str], db: Session
 ) -> None:
-    token = random_lower_string()
+    term = random_lower_string()
     owner = create_random_user(db)
-    percent = _create_item(db, owner.id, f"{token} 100% done")
-    underscore = _create_item(db, owner.id, f"{token} snake_case")
-    _create_item(db, owner.id, f"{token} 100 done")
-    _create_item(db, owner.id, f"{token} snakeXcase")
+    percent = _create_item(db, owner.id, f"{term} 100% done")
+    underscore = _create_item(db, owner.id, f"{term} snake_case")
+    _create_item(db, owner.id, f"{term} 100 done")
+    _create_item(db, owner.id, f"{term} snakeXcase")
 
     # As wildcards, "%" and "_" would also match "100 done" and "snakeXcase".
-    cases = ((f"{token} 100%", percent), (f"{token} snake_c", underscore))
+    cases = ((f"{term} 100%", percent), (f"{term} snake_c", underscore))
     for q, expected in cases:
         response = client.get(
             f"{settings.API_V1_STR}/items/",
@@ -140,7 +140,7 @@ def test_read_items_search_treats_wildcards_literally(
     response = client.get(
         f"{settings.API_V1_STR}/items/",
         headers=superuser_token_headers,
-        params={"q": f"{token}%done"},
+        params={"q": f"{term}%done"},
     )
     assert response.status_code == 200
     assert response.json() == {"data": [], "count": 0}
@@ -149,17 +149,17 @@ def test_read_items_search_treats_wildcards_literally(
 def test_read_items_search_normal_user_sees_only_own_matches(
     client: TestClient, normal_user_token_headers: dict[str, str], db: Session
 ) -> None:
-    token = random_lower_string()
+    term = random_lower_string()
     normal_user = crud.get_user_by_email(session=db, email=settings.EMAIL_TEST_USER)
     assert normal_user
     other_user = create_random_user(db)
-    own = _create_item(db, normal_user.id, f"mine {token}")
-    _create_item(db, other_user.id, f"theirs {token}")
+    own = _create_item(db, normal_user.id, f"mine {term}")
+    _create_item(db, other_user.id, f"theirs {term}")
 
     response = client.get(
         f"{settings.API_V1_STR}/items/",
         headers=normal_user_token_headers,
-        params={"q": token},
+        params={"q": term},
     )
     assert response.status_code == 200
     content = response.json()
@@ -170,15 +170,15 @@ def test_read_items_search_normal_user_sees_only_own_matches(
 def test_read_items_search_count_is_total_matches_across_pages(
     client: TestClient, superuser_token_headers: dict[str, str], db: Session
 ) -> None:
-    token = random_lower_string()
+    term = random_lower_string()
     owner = create_random_user(db)
     for i in range(3):
-        _create_item(db, owner.id, f"{token} {i}")
+        _create_item(db, owner.id, f"{term} {i}")
 
     response = client.get(
         f"{settings.API_V1_STR}/items/",
         headers=superuser_token_headers,
-        params={"q": token, "skip": 1, "limit": 1},
+        params={"q": term, "skip": 1, "limit": 1},
     )
     assert response.status_code == 200
     content = response.json()
